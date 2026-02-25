@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Math Quest</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Fredoka', sans-serif; }
+    
+    @keyframes bounce-in {
+      0% { transform: scale(0.3); opacity: 0; }
+      50% { transform: scale(1.05); }
+      70% { transform: scale(0.9); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+      20%, 40%, 60%, 80% { transform: translateX(5px); }
+    }
+    
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    
+    @keyframes sparkle {
+      0%, 100% { opacity: 0; transform: scale(0); }
+      50% { opacity: 1; transform: scale(1); }
+    }
+    
+    @keyframes pulse-ring {
+      0% { transform: scale(0.8); opacity: 1; }
+      100% { transform: scale(1.4); opacity: 0; }
+    }
+    
+    @keyframes confetti-fall {
+      0% { transform: translateY(-100%) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100%) rotate(720deg); opacity: 0; }
+    }
+    
+    .bounce-in { animation: bounce-in 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55); }
+    .shake { animation: shake 0.5s ease-in-out; }
+    .float { animation: float 3s ease-in-out infinite; }
+    
+    .star-burst::before {
+      content: '⭐';
+      position: absolute;
+      font-size: 2rem;
+      animation: sparkle 0.8s ease-out forwards;
+    }
+    
+    .progress-ring {
+      position: relative;
+    }
+    
+    .progress-ring::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      border: 3px solid currentColor;
+      opacity: 0.3;
+    }
+    
+    .option-btn {
+      transition: all 0.2s ease;
+    }
+    
+    .option-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    }
+    
+    .option-btn:active {
+      transform: translateY(0);
+    }
+    
+    .confetti {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      top: -10px;
+      animation: confetti-fall 3s linear forwards;
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <div id="app" class="h-full w-full overflow-auto" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);"><!-- Start Screen -->
+   <div id="start-screen" class="min-h-full flex flex-col items-center justify-center p-6 text-center">
+    <div class="float">
+     <div class="text-8xl mb-4">
+      🧮
+     </div>
+    </div>
+    <h1 id="main-title" class="text-5xl font-bold text-white mb-4 drop-shadow-lg">Math Quest</h1>
+    <p class="text-xl text-white/90 mb-8 max-w-md">Test your 5th grade math skills with multiplication, division, fractions, and more!</p>
+    <div class="flex flex-col gap-4 w-full max-w-xs"><button onclick="startGame('easy')" class="option-btn bg-green-400 hover:bg-green-500 text-white font-bold py-4 px-8 rounded-2xl text-xl shadow-lg"> 🌱 Easy Mode </button> <button onclick="startGame('medium')" class="option-btn bg-yellow-400 hover:bg-yellow-500 text-white font-bold py-4 px-8 rounded-2xl text-xl shadow-lg"> 🔥 Medium Mode </button> <button onclick="startGame('hard')" class="option-btn bg-red-400 hover:bg-red-500 text-white font-bold py-4 px-8 rounded-2xl text-xl shadow-lg"> 💪 Hard Mode </button>
+    </div>
+    <div class="mt-8 flex gap-6 text-white/80">
+     <div class="text-center">
+      <div class="text-3xl">
+       🏆
+      </div>
+      <div class="text-sm">
+       Best: <span id="best-score">0</span>
+      </div>
+     </div>
+     <div class="text-center">
+      <div class="text-3xl">
+       ⚡
+      </div>
+      <div class="text-sm">
+       Streak: <span id="best-streak">0</span>
+      </div>
+     </div>
+    </div>
+   </div><!-- Game Screen -->
+   <div id="game-screen" class="min-h-full flex flex-col p-4 hidden"><!-- Header -->
+    <div class="flex justify-between items-center mb-4">
+     <div class="bg-white/20 backdrop-blur rounded-full px-4 py-2 text-white font-bold">
+      ⭐ <span id="score">0</span>
+     </div>
+     <div class="bg-white/20 backdrop-blur rounded-full px-4 py-2 text-white font-bold">
+      ❓ <span id="question-num">1</span>/10
+     </div>
+     <div class="bg-white/20 backdrop-blur rounded-full px-4 py-2 text-white font-bold">
+      🔥 <span id="streak">0</span>
+     </div>
+    </div><!-- Progress Bar -->
+    <div class="w-full bg-white/20 rounded-full h-3 mb-6">
+     <div id="progress-bar" class="bg-yellow-400 h-3 rounded-full transition-all duration-500" style="width: 10%"></div>
+    </div><!-- Question Card -->
+    <div class="flex-1 flex flex-col items-center justify-center">
+     <div id="question-card" class="bg-white rounded-3xl shadow-2xl p-8 w-full max-w-lg bounce-in">
+      <div id="question-type" class="text-center text-purple-500 font-semibold mb-2 text-sm uppercase tracking-wide">
+       Multiplication
+      </div>
+      <div id="question" class="text-center text-4xl font-bold text-gray-800 mb-8">
+       12 × 8 = ?
+      </div>
+      <div id="options" class="grid grid-cols-2 gap-4"><!-- Options will be inserted here -->
+      </div>
+     </div><!-- Feedback -->
+     <div id="feedback" class="mt-6 text-center hidden">
+      <div id="feedback-icon" class="text-6xl mb-2"></div>
+      <div id="feedback-text" class="text-white text-xl font-bold"></div>
+     </div>
+    </div><!-- Timer -->
+    <div class="flex justify-center mt-4">
+     <div id="timer-container" class="bg-white/20 backdrop-blur rounded-full px-6 py-2 text-white font-bold text-lg">
+      ⏱️ <span id="timer">15</span>s
+     </div>
+    </div>
+   </div><!-- Results Screen -->
+   <div id="results-screen" class="min-h-full flex flex-col items-center justify-center p-6 text-center hidden">
+    <div id="results-emoji" class="text-8xl mb-4 bounce-in">
+     🎉
+    </div>
+    <h2 class="text-4xl font-bold text-white mb-2">Game Over!</h2>
+    <p id="encouragement" class="text-xl text-white/90 mb-6">Great job!</p>
+    <div class="bg-white rounded-3xl shadow-2xl p-8 w-full max-w-sm mb-6">
+     <div class="grid grid-cols-2 gap-6">
+      <div class="text-center">
+       <div class="text-4xl font-bold text-purple-600" id="final-score">
+        0
+       </div>
+       <div class="text-gray-500">
+        Points
+       </div>
+      </div>
+      <div class="text-center">
+       <div class="text-4xl font-bold text-green-500" id="correct-count">
+        0
+       </div>
+       <div class="text-gray-500">
+        Correct
+       </div>
+      </div>
+      <div class="text-center">
+       <div class="text-4xl font-bold text-orange-500" id="max-streak">
+        0
+       </div>
+       <div class="text-gray-500">
+        Best Streak
+       </div>
+      </div>
+      <div class="text-center">
+       <div class="text-4xl font-bold text-blue-500" id="accuracy">
+        0%
+       </div>
+       <div class="text-gray-500">
+        Accuracy
+       </div>
+      </div>
+     </div>
+    </div>
+    <div class="flex gap-4"><button onclick="restartGame()" class="option-btn bg-green-400 hover:bg-green-500 text-white font-bold py-3 px-8 rounded-2xl text-lg shadow-lg"> 🔄 Play Again </button> <button onclick="goHome()" class="option-btn bg-white/20 hover:bg-white/30 text-white font-bold py-3 px-8 rounded-2xl text-lg"> 🏠 Home </button>
+    </div>
+   </div>
+  </div>
+  <script>
+    // Default configuration
+    const defaultConfig = {
+      game_title: 'Math Quest',
+      encouragement_text: 'Great job!',
+      primary_color: '#667eea',
+      secondary_color: '#764ba2',
+      accent_color: '#f093fb',
+      text_color: '#1f2937',
+      card_color: '#ffffff',
+      font_family: 'Fredoka',
+      font_size: 16
+    };
+
+    let config = { ...defaultConfig };
+
+    // Game state
+    let gameState = {
+      difficulty: 'medium',
+      score: 0,
+      streak: 0,
+      maxStreak: 0,
+      currentQuestion: 0,
+      totalQuestions: 10,
+      correctAnswers: 0,
+      timer: 15,
+      timerInterval: null,
+      bestScore: parseInt(localStorage.getItem('mathquest_best') || '0'),
+      bestStreak: parseInt(localStorage.getItem('mathquest_streak') || '0')
+    };
+
+    // Question generators for 5th grade level
+    const questionTypes = {
+      multiplication: (diff) => {
+        const ranges = { easy: [2, 9], medium: [3, 12], hard: [6, 15] };
+        const [min, max] = ranges[diff];
+        const a = Math.floor(Math.random() * (max - min + 1)) + min;
+        const b = Math.floor(Math.random() * (max - min + 1)) + min;
+        return { question: `${a} × ${b}`, answer: a * b, type: 'Multiplication' };
+      },
+      division: (diff) => {
+        const ranges = { easy: [2, 6], medium: [3, 9], hard: [4, 12] };
+        const [min, max] = ranges[diff];
+        const b = Math.floor(Math.random() * (max - min + 1)) + min;
+        const answer = Math.floor(Math.random() * (max - min + 1)) + min;
+        const a = b * answer;
+        return { question: `${a} ÷ ${b}`, answer: answer, type: 'Division' };
+      },
+      fractions: (diff) => {
+        if (diff === 'easy') {
+          const wholes = [1, 2, 3, 4, 5];
+          const a = wholes[Math.floor(Math.random() * wholes.length)];
+          const b = wholes[Math.floor(Math.random() * wholes.length)];
+          const denom = [2, 4][Math.floor(Math.random() * 2)];
+          return { question: `${a}/${denom} + ${b}/${denom} = ?/${denom}`, answer: a + b, type: 'Fractions' };
+        } else {
+          const nums = [1, 2, 3, 5, 7];
+          const denoms = [2, 3, 4, 5, 6];
+          const n1 = nums[Math.floor(Math.random() * nums.length)];
+          const d = denoms[Math.floor(Math.random() * denoms.length)];
+          const mult = Math.floor(Math.random() * 3) + 2;
+          return { question: `${n1}/${d} × ${mult} = ?/${d}`, answer: n1 * mult, type: 'Fractions' };
+        }
+      },
+      decimals: (diff) => {
+        if (diff === 'easy') {
+          const a = (Math.floor(Math.random() * 50) + 10) / 10;
+          const b = (Math.floor(Math.random() * 50) + 10) / 10;
+          const answer = Math.round((a + b) * 10) / 10;
+          return { question: `${a} + ${b}`, answer: answer, type: 'Decimals' };
+        } else {
+          const a = (Math.floor(Math.random() * 90) + 10) / 10;
+          const b = Math.floor(Math.random() * 5) + 2;
+          const answer = Math.round(a * b * 10) / 10;
+          return { question: `${a} × ${b}`, answer: answer, type: 'Decimals' };
+        }
+      },
+      orderOps: (diff) => {
+        const a = Math.floor(Math.random() * 8) + 2;
+        const b = Math.floor(Math.random() * 5) + 1;
+        const c = Math.floor(Math.random() * 6) + 2;
+        if (diff === 'easy') {
+          return { question: `${a} + ${b} × ${c}`, answer: a + (b * c), type: 'Order of Operations' };
+        } else {
+          const d = Math.floor(Math.random() * 4) + 1;
+          return { question: `(${a} + ${b}) × ${c} - ${d}`, answer: (a + b) * c - d, type: 'Order of Operations' };
+        }
+      },
+      percentage: (diff) => {
+        const percents = diff === 'easy' ? [10, 25, 50] : [10, 15, 20, 25, 50, 75];
+        const p = percents[Math.floor(Math.random() * percents.length)];
+        const bases = diff === 'easy' ? [20, 40, 60, 80, 100] : [40, 60, 80, 120, 200];
+        const base = bases[Math.floor(Math.random() * bases.length)];
+        return { question: `${p}% of ${base}`, answer: (p / 100) * base, type: 'Percentages' };
+      }
+    };
+
+    function generateQuestion() {
+      const types = Object.keys(questionTypes);
+      const typeKey = types[Math.floor(Math.random() * types.length)];
+      const { question, answer, type } = questionTypes[typeKey](gameState.difficulty);
+      
+      // Generate wrong answers
+      const options = [answer];
+      while (options.length < 4) {
+        let wrong;
+        const variance = Math.max(3, Math.abs(answer * 0.3));
+        wrong = Math.round((answer + (Math.random() * variance * 2 - variance)) * 10) / 10;
+        if (wrong !== answer && !options.includes(wrong) && wrong > 0) {
+          options.push(wrong);
+        }
+      }
+      
+      // Shuffle options
+      for (let i = options.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [options[i], options[j]] = [options[j], options[i]];
+      }
+      
+      return { question, answer, type, options };
+    }
+
+    function startGame(difficulty) {
+      gameState = {
+        ...gameState,
+        difficulty,
+        score: 0,
+        streak: 0,
+        maxStreak: 0,
+        currentQuestion: 0,
+        correctAnswers: 0,
+        timer: difficulty === 'easy' ? 20 : difficulty === 'medium' ? 15 : 10
+      };
+      
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('game-screen').classList.remove('hidden');
+      document.getElementById('results-screen').classList.add('hidden');
+      
+      nextQuestion();
+    }
+
+    function nextQuestion() {
+      if (gameState.currentQuestion >= gameState.totalQuestions) {
+        endGame();
+        return;
+      }
+      
+      gameState.currentQuestion++;
+      const q = generateQuestion();
+      gameState.currentAnswer = q.answer;
+      
+      document.getElementById('question-num').textContent = gameState.currentQuestion;
+      document.getElementById('question-type').textContent = q.type;
+      document.getElementById('question').textContent = q.question;
+      document.getElementById('progress-bar').style.width = `${(gameState.currentQuestion / gameState.totalQuestions) * 100}%`;
+      
+      const optionsContainer = document.getElementById('options');
+      optionsContainer.innerHTML = q.options.map((opt, i) => `
+        <button onclick="checkAnswer(${opt})" class="option-btn bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-bold py-4 px-6 rounded-2xl text-2xl shadow-lg">
+          ${opt}
+        </button>
+      `).join('');
+      
+      // Reset and start timer
+      clearInterval(gameState.timerInterval);
+      gameState.timer = gameState.difficulty === 'easy' ? 20 : gameState.difficulty === 'medium' ? 15 : 10;
+      document.getElementById('timer').textContent = gameState.timer;
+      
+      gameState.timerInterval = setInterval(() => {
+        gameState.timer--;
+        document.getElementById('timer').textContent = gameState.timer;
+        
+        if (gameState.timer <= 5) {
+          document.getElementById('timer-container').classList.add('text-red-300');
+        } else {
+          document.getElementById('timer-container').classList.remove('text-red-300');
+        }
+        
+        if (gameState.timer <= 0) {
+          checkAnswer(null);
+        }
+      }, 1000);
+      
+      // Animate card
+      const card = document.getElementById('question-card');
+      card.classList.remove('bounce-in');
+      void card.offsetWidth;
+      card.classList.add('bounce-in');
+      
+      // Hide feedback
+      document.getElementById('feedback').classList.add('hidden');
+    }
+
+    function checkAnswer(answer) {
+      clearInterval(gameState.timerInterval);
+      
+      const isCorrect = answer === gameState.currentAnswer;
+      const feedback = document.getElementById('feedback');
+      const feedbackIcon = document.getElementById('feedback-icon');
+      const feedbackText = document.getElementById('feedback-text');
+      
+      feedback.classList.remove('hidden');
+      
+      if (isCorrect) {
+        gameState.correctAnswers++;
+        gameState.streak++;
+        gameState.maxStreak = Math.max(gameState.maxStreak, gameState.streak);
+        
+        // Bonus points for streak and time
+        const basePoints = 100;
+        const streakBonus = gameState.streak * 10;
+        const timeBonus = gameState.timer * 5;
+        const points = basePoints + streakBonus + timeBonus;
+        gameState.score += points;
+        
+        feedbackIcon.textContent = ['🎉', '⭐', '🌟', '💫', '🎊'][Math.floor(Math.random() * 5)];
+        feedbackText.textContent = `+${points} points!`;
+        
+        // Create confetti
+        createConfetti();
+      } else {
+        gameState.streak = 0;
+        feedbackIcon.textContent = ['😅', '🤔', '💪'][Math.floor(Math.random() * 3)];
+        feedbackText.textContent = `Answer: ${gameState.currentAnswer}`;
+        
+        // Shake animation
+        document.getElementById('question-card').classList.add('shake');
+        setTimeout(() => {
+          document.getElementById('question-card').classList.remove('shake');
+        }, 500);
+      }
+      
+      // Update displays
+      document.getElementById('score').textContent = gameState.score;
+      document.getElementById('streak').textContent = gameState.streak;
+      
+      // Disable buttons
+      document.querySelectorAll('#options button').forEach(btn => {
+        btn.disabled = true;
+        btn.classList.add('opacity-50');
+      });
+      
+      setTimeout(nextQuestion, 1500);
+    }
+
+    function createConfetti() {
+      const colors = ['#667eea', '#764ba2', '#f093fb', '#ffd700', '#00ff88'];
+      for (let i = 0; i < 20; i++) {
+        const confetti = document.createElement('div');
+        confetti.className = 'confetti';
+        confetti.style.left = Math.random() * 100 + '%';
+        confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        confetti.style.animationDelay = Math.random() * 0.5 + 's';
+        confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+        document.body.appendChild(confetti);
+        
+        setTimeout(() => confetti.remove(), 3000);
+      }
+    }
+
+    function endGame() {
+      document.getElementById('game-screen').classList.add('hidden');
+      document.getElementById('results-screen').classList.remove('hidden');
+      
+      // Update best scores
+      if (gameState.score > gameState.bestScore) {
+        gameState.bestScore = gameState.score;
+        localStorage.setItem('mathquest_best', gameState.bestScore.toString());
+      }
+      if (gameState.maxStreak > gameState.bestStreak) {
+        gameState.bestStreak = gameState.maxStreak;
+        localStorage.setItem('mathquest_streak', gameState.bestStreak.toString());
+      }
+      
+      document.getElementById('final-score').textContent = gameState.score;
+      document.getElementById('correct-count').textContent = gameState.correctAnswers;
+      document.getElementById('max-streak').textContent = gameState.maxStreak;
+      document.getElementById('accuracy').textContent = Math.round((gameState.correctAnswers / gameState.totalQuestions) * 100) + '%';
+      
+      // Set emoji based on performance
+      const accuracy = gameState.correctAnswers / gameState.totalQuestions;
+      let emoji, message;
+      if (accuracy >= 0.9) {
+        emoji = '🏆';
+        message = config.encouragement_text || 'Amazing! You\'re a math genius!';
+      } else if (accuracy >= 0.7) {
+        emoji = '🌟';
+        message = config.encouragement_text || 'Great job! Keep practicing!';
+      } else if (accuracy >= 0.5) {
+        emoji = '💪';
+        message = config.encouragement_text || 'Good effort! You\'re improving!';
+      } else {
+        emoji = '📚';
+        message = config.encouragement_text || 'Keep practicing! You\'ll get better!';
+      }
+      
+      document.getElementById('results-emoji').textContent = emoji;
+      document.getElementById('encouragement').textContent = message;
+      
+      createConfetti();
+    }
+
+    function restartGame() {
+      startGame(gameState.difficulty);
+    }
+
+    function goHome() {
+      document.getElementById('game-screen').classList.add('hidden');
+      document.getElementById('results-screen').classList.add('hidden');
+      document.getElementById('start-screen').classList.remove('hidden');
+      
+      document.getElementById('best-score').textContent = gameState.bestScore;
+      document.getElementById('best-streak').textContent = gameState.bestStreak;
+    }
+
+    // Element SDK integration
+    async function onConfigChange(cfg) {
+      config = { ...defaultConfig, ...cfg };
+      
+      // Update title
+      document.getElementById('main-title').textContent = config.game_title || defaultConfig.game_title;
+      document.getElementById('encouragement').textContent = config.encouragement_text || defaultConfig.encouragement_text;
+      
+      // Update font
+      const fontFamily = config.font_family || defaultConfig.font_family;
+      document.body.style.fontFamily = `${fontFamily}, Fredoka, sans-serif`;
+      
+      // Update font size
+      const baseSize = config.font_size || defaultConfig.font_size;
+      document.getElementById('main-title').style.fontSize = `${baseSize * 3}px`;
+    }
+
+    // Initialize SDK
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities: (cfg) => ({
+          recolorables: [
+            {
+              get: () => cfg.primary_color || defaultConfig.primary_color,
+              set: (v) => { cfg.primary_color = v; window.elementSdk.setConfig({ primary_color: v }); }
+            },
+            {
+              get: () => cfg.card_color || defaultConfig.card_color,
+              set: (v) => { cfg.card_color = v; window.elementSdk.setConfig({ card_color: v }); }
+            },
+            {
+              get: () => cfg.text_color || defaultConfig.text_color,
+              set: (v) => { cfg.text_color = v; window.elementSdk.setConfig({ text_color: v }); }
+            }
+          ],
+          borderables: [],
+          fontEditable: {
+            get: () => cfg.font_family || defaultConfig.font_family,
+            set: (v) => { cfg.font_family = v; window.elementSdk.setConfig({ font_family: v }); }
+          },
+          fontSizeable: {
+            get: () => cfg.font_size || defaultConfig.font_size,
+            set: (v) => { cfg.font_size = v; window.elementSdk.setConfig({ font_size: v }); }
+          }
+        }),
+        mapToEditPanelValues: (cfg) => new Map([
+          ['game_title', cfg.game_title || defaultConfig.game_title],
+          ['encouragement_text', cfg.encouragement_text || defaultConfig.encouragement_text]
+        ])
+      });
+    }
+
+    // Initialize displays
+    document.getElementById('best-score').textContent = gameState.bestScore;
+    document.getElementById('best-streak').textContent = gameState.bestStreak;
+  </script>
+ </body>
+</html>
